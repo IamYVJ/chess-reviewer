@@ -7,12 +7,29 @@ in the background and exchanges plain text commands with it.
 
 Stockfish.js 19 (npm package "stockfish", version 19.0.2, unmodified)
   engine/stockfish-19-lite-single.js and .wasm
+  engine/full/stockfish-19-single.js and .wasm (the .wasm is cut into four
+  parts, which the page joins again)
   Copyright 2026 Chess.com, LLC. Based on Stockfish, copyright T. Romstad,
   M. Costalba, J. Kiiski, G. Linscott and other contributors.
-  Neural network nn-61e7af4bb97d by Chris Bao (sscg13).
+  Small network nn-61e7af4bb97d by Chris Bao (sscg13).
   Licence: GNU GPL 3, in GPL-3.0.txt.
   Source code: https://github.com/nmrugg/stockfish.js (release v19.0.2)
   Stockfish itself: https://github.com/official-stockfish/Stockfish
+
+Maia-2, rapid model
+  engine/maia/maia2-rapid.onnx, made from models/maia2_rapid.onnx in the npm
+  package "maia2-js", version 1.0.3. Changed: the numbers are stored in fewer
+  bits, to make the file smaller.
+  Copyright 2024 CSSLab. Licence: MIT, in maia-2-MIT.txt.
+  https://github.com/CSSLab/maia2
+  Paper: Z. Tang, D. Jiao, R. McIlroy-Young, J. Kleinberg, S. Sen and
+  A. Anderson, "Maia-2: A Unified Model for Human-AI Alignment in Chess", 2024.
+
+ONNX Runtime Web 1.30.0
+  engine/maia/ort.wasm.min.js and ort-wasm-simd-threaded.js and .wasm (two files
+  renamed from .mjs, and the source map comments removed)
+  Copyright Microsoft Corporation. Licence: MIT, in onnxruntime-MIT.txt.
+  https://github.com/microsoft/onnxruntime
 
 chess.js 1.4.0
   js/chess.js (the source map comment was removed)
@@ -39,4 +56,5 @@ Instrument Sans
 Winning chances and accuracy follow the formulas Lichess publishes at
 https://lichess.org/page/accuracy
 
-This site is not connected with chess.com, Lichess or the Stockfish project.
+This site is not connected with chess.com, Lichess, or the makers of Stockfish
+or Maia.
