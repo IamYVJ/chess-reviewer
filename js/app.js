@@ -667,7 +667,6 @@ for (const box of [$('settings'), $('play')]) {
   box.addEventListener('click', async event => {
     const b = event.target.closest('[data-forget]');
     if (!b) return;
-    for (let r = R; r; r = r.parent) if (r.model === b.dataset.forget) r.source = null;
     await forget(b.dataset.forget);
     if (box.id === 'settings') { drawModels($('review-models'), 'review'); drawModels($('settings-bot-models'), 'bot'); } else drawModels($('play-bot-models'), 'bot');
   });

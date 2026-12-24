@@ -79,14 +79,13 @@ export async function isHere(id) {
   } catch { return ready.has(id); }
 }
 export async function forget(id) {
-  ready.get(id)?.release();
   ready.delete(id);
   try { await table('readwrite', store => { for (const name of Object.keys(MODELS[id].files)) store.delete(keyOf(id, name)); }); } catch { /* nothing kept */ }
 }
 
 /* ---------- Downloading ---------- */
 
-const ready = new Map(); // id -> { files: { name: Blob }, url(name) }
+const ready = new Map(); // id -> { files: { name: Blob } }
 const running = new Map(); // id -> the download under way
 
 // Gives a model's files, downloading them the first time. `tell(share)` hears
@@ -135,14 +134,8 @@ async function load(id, tell, signal) {
     } else { done += file.bytes; tell(done / total); }
     files[name] = blob;
   }
-  const urls = {};
-  const entry = {
-    files,
-    url(name) { return (urls[name] ??= URL.createObjectURL(files[name])); },
-    release() { Object.values(urls).forEach(URL.revokeObjectURL); },
-  };
-  ready.set(id, entry);
-  return entry;
+  ready.set(id, { files });
+  return ready.get(id);
 }
 
 // What engine.js needs to start a Stockfish model.
@@ -150,5 +143,5 @@ export async function stockfish(id, tell) {
   const { script, included, heavy } = MODELS[id];
   if (included) return { script, heavy };
   const entry = await fetchModel(id, tell);
-  return { script: `${script}#${encodeURIComponent(entry.url('wasm'))}`, heavy };
+  return { script, wasm: entry.files.wasm, heavy };
 }

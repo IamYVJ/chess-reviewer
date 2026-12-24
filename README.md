@@ -74,7 +74,7 @@ Push the folder to a repository, then choose **Settings > Pages > Deploy from a 
 | `js/app.js` | The screens and controls |
 | `js/games.js` | Reads every input format |
 | `js/models.js` | The list of models, their downloads and levels |
-| `js/engine.js` | Runs Stockfish in the background |
+| `js/engine.js`, `js/engine-worker.js` | Runs Stockfish in the background |
 | `js/play.js`, `js/bot.js` | A game played on, and the bots |
 | `js/maia-worker.js`, `js/maia-codec.js` | Runs Maia-2, and translates positions for it |
 | `js/rate.js`, `js/explain.js` | Ratings, accuracy and the reasons in words |

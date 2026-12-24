@@ -11,7 +11,8 @@ export function engineCount(heavy) {
 
 export class Engine {
   constructor(source) {
-    this.worker = new Worker(source.script);
+    this.worker = new Worker(source.wasm ? new URL('./engine-worker.js', import.meta.url) : source.script);
+    if (source.wasm) this.worker.postMessage({ script: source.script, wasm: source.wasm });
     this.listen = null;
     this.failed = null;
     this.worker.onmessage = e => this.listen?.(String(e.data));
