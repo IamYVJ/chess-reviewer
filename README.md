@@ -20,6 +20,24 @@ Stockfish scores each position. The score is turned into a winning chance with [
 | Standard | depth 16 | depth 18 |
 | Deep | depth 20 | depth 22 |
 
+## Models
+
+Pick them under **Settings**. A model that is not part of the page is downloaded from the site the first time it is used, then kept in the browser (IndexedDB) until it is removed there.
+
+| Model | Size | Reviews | As an opponent |
+|---|---|---|---|
+| Stockfish 19 small | 1.8 MB, part of the page | Far above any person | 1320 to 3190, or full strength |
+| Stockfish 19 full | 99 MB | The strongest | 1320 to 3190, or full strength |
+| Maia-2 | 42 MB with its runtime | No | 1000 to 2000, plays like a person |
+
+Where the levels come from: Stockfish's are its own `UCI_Elo` setting, which its source describes as approximate and on the CCRL Blitz list, a rating list for computers. Maia-2's are the Lichess ratings of the people it learned from. The site says "about" for both, and neither was measured here.
+
+## Playing on
+
+**Play on from here**, under any move or engine line, starts a game from that position against the chosen bot. Move by dragging, by tapping two squares or by typing. **Take back** undoes your last move, and **Review this game** marks the whole game, with a way back to the first one.
+
+Maia-2 chooses among its likely moves by chance, so games differ. It never learned the first moves of a game, so until move 6 it prefers known openings.
+
 ## Keys
 
 | Key | Action |
@@ -32,7 +50,7 @@ Stockfish scores each position. The score is turned into a winning chance with [
 
 ## Privacy
 
-The game is never sent anywhere. A security policy in `index.html` stops the page from contacting any other site. The last review is kept in the browser's local storage under the prefix `chess-reviewer:`, and can be deleted from the ratings guide.
+The game is never sent anywhere. A security policy in `index.html` stops the page from contacting any other site. The last review and the settings are kept in the browser's local storage under the prefix `chess-reviewer:`; the review can be deleted from the ratings guide. Downloaded models are kept in the IndexedDB database `chess-reviewer` and can be removed in the settings.
 
 ## Run it on your computer
 
@@ -55,17 +73,22 @@ Push the folder to a repository, then choose **Settings > Pages > Deploy from a 
 | `index.html`, `css/` | The page and its look |
 | `js/app.js` | The screens and controls |
 | `js/games.js` | Reads every input format |
-| `js/engine.js` | Runs the engines in the background |
+| `js/models.js` | The list of models, their downloads and levels |
+| `js/engine.js` | Runs Stockfish in the background |
+| `js/play.js`, `js/bot.js` | A game played on, and the bots |
+| `js/maia-worker.js`, `js/maia-codec.js` | Runs Maia-2, and translates positions for it |
 | `js/rate.js`, `js/explain.js` | Ratings, accuracy and the reasons in words |
 | `js/board.js`, `js/pieces.js` | Draws the board |
 | `data/openings.json` | Opening names, built by `tools/build-openings.mjs` |
 | `engine/` | Stockfish.js 19, small single-threaded build, unmodified |
+| `engine/full/` | Stockfish.js 19, full single-threaded build, cut into four parts, otherwise unmodified |
+| `engine/maia/` | Maia-2 (rapid), stored in fewer bits, and ONNX Runtime Web |
 | `licenses/` | Credits and licences of everything included |
 
 ## Tests
 
-`npm test` checks the reader and the ratings (Node 22 or later, nothing to install). `node tests/browser.cjs http://localhost:8000/` runs the whole site with the real engine; it needs Playwright.
+`npm test` checks the reader, the ratings and the bots' rules (Node 22 or later, nothing to install). `node tests/browser.cjs http://localhost:8000/` runs the whole site with the real engines; it needs Playwright.
 
 ## Licence
 
-The site's own code is under the MIT licence, in `LICENSE`. The Stockfish engine in `engine/` is a separate program under the GNU GPL 3, which the page talks to only by passing it text commands. If you pass the site on, keep the engine's licence and the link to its source with it. Fonts, pieces and openings have licences of their own: see `licenses/credits.txt`.
+The site's own code is under the MIT licence, in `LICENSE`. The Stockfish engines in `engine/` are a separate program under the GNU GPL 3, which the page talks to only by passing it text commands. If you pass the site on, keep the engine's licence and the link to its source with it. Maia-2 and ONNX Runtime Web are under the MIT licence. Fonts, pieces and openings have licences of their own: see `licenses/credits.txt`.

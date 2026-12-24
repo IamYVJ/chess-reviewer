@@ -16,13 +16,38 @@ const GAME = '[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2024.03.03"]\n[Wh
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
-    context.on('request', r => { if (!r.url().startsWith(new URL(site).origin) && !r.url().startsWith('data:')) outside.push(r.url()); });
+    context.on('request', r => { if (!r.url().startsWith(new URL(site).origin) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
     await page.goto(site);
     return page;
   };
   const review = async (page, text) => { await page.fill('#pgn', text); await page.click('#go'); };
   const done = page => page.waitForSelector('.figures', { timeout: 60000 });
   const shot = (page, name, options) => shots && page.waitForTimeout(700).then(() => page.screenshot({ path: `${shots}/${name}.png`, ...options }));
+
+  const read = page => page.waitForSelector('.tally:not([hidden])', { timeout: 60000 }).then(() => page.waitForFunction(() => document.querySelector("#progress").hidden && document.querySelector(".tally td, .tally li, #tally *")));
+  const yours = page => page.waitForFunction(() => document.querySelector('#play-state')?.textContent === 'Your move', null, { timeout: 60000 });
+  const playOn = async (page, bot, side, level) => {
+    await page.click('#note [data-play]');
+    await page.check(`[name=side][value=${side}]`, { force: true });
+    await page.check(`[name=play-bot-models-model][value=${bot}]`);
+    if (level) await page.fill('#play-bot-level', String(level));
+    await page.click('#play-start');
+  };
+  // The middle of a square on the screen; the picture leaves 30 units at the left for the numbers.
+  const spot = (page, name) => page.evaluate(name => {
+    const svg = document.querySelector('#board'), box = svg.getBoundingClientRect(), one = box.width / 830;
+    const flipped = svg.querySelector('.coordinates text').textContent === 'h';
+    let x = name.charCodeAt(0) - 97, y = 8 - name[1];
+    if (flipped) { x = 7 - x; y = 7 - y; }
+    return [box.x + (30 + x * 100 + 50) * one, box.y + (y * 100 + 50) * one];
+  }, name);
+  const square = async (page, name) => page.mouse.click(...await spot(page, name));
+  const drag = async (page, from, to) => {
+    await page.mouse.move(...await spot(page, from));
+    await page.mouse.down();
+    await page.mouse.move(...await spot(page, to), { steps: 4 });
+    await page.mouse.up();
+  };
 
   const tests = {
     async 'a chess.com game is rated, with clocks'() {
@@ -93,6 +118,146 @@ const GAME = '[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2024.03.03"]\n[Wh
       assert.match(await page.textContent('#note'), /a8=N\?\?/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
       await shot(page, 'phone');
+      assert.equal(await page.locator('[data-play]').count(), 0); // two kings and a knight: the game is over
+      await page.click('[data-ply="1"]');
+      await page.click('#note [data-play]');
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => { const d = document.querySelector('#play'); return d.scrollWidth - d.clientWidth; }), 0);
+      await shot(page, 'phone-play');
+      await page.check('[name=play-bot-models-model][value=lite]');
+      await page.click('#play-start');
+      await yours(page);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await shot(page, 'phone-playing', { fullPage: true });
+      await page.click('.play-note [data-act=leave]');
+      await page.click('#open-settings');
+      await shot(page, 'phone-settings');
+      assert.equal(await page.evaluate(() => { const d = document.querySelector('#settings'); return d.scrollWidth - d.clientWidth; }), 0);
+    },
+    async 'you can play on against Maia, take back, and review the result'() {
+      const page = await open();
+      await page.check('[value=quick]', { force: true });
+      await review(page, GAME);
+      await done(page);
+      await page.click('[data-ply="5"]');
+      await playOn(page, 'maia', 'b');
+      await yours(page);
+      assert.match(await page.textContent('#player-top'), /Maia-2.*about 1500/);
+      await drag(page, 'g7', 'g6');
+      await yours(page);
+      assert.equal(await page.locator('#score [data-ply]').count(), 7);
+      await page.fill('#type-move', 'Ke3');
+      await page.keyboard.press('Enter');
+      assert.match(await page.textContent('#type-problem'), /not a legal move/);
+      await page.click('#take-back');
+      assert.equal(await page.locator('#score [data-ply]').count(), 5);
+      await square(page, 'd8'); await square(page, 'e7');
+      await yours(page);
+      assert.match(await page.textContent('#score'), /Qe7/);
+      await shot(page, 'maia');
+      await page.keyboard.press('Home');
+      assert.match(await page.textContent('#play-state'), /earlier move/);
+      await page.click('[data-act=live]');
+      await page.click('[data-act=review]');
+      await read(page);
+      assert.match(await page.textContent('#review-title'), /Maia-2, about 1500.*You/);
+      assert.match(await page.textContent('#player-bottom'), /You/);
+      await page.click('[data-parent]');
+      assert.match(await page.textContent('#review-title'), /First.*Second/);
+      assert.match(await page.textContent('#note'), /Qh5|Nf6|Qxf7/);
+      await shot(page, 'parent');
+      // The download is kept for the next visit.
+      const again = [];
+      page.on('request', r => again.push(r.url()));
+      await page.reload();
+      await page.click('#resume');
+      await page.click('[data-ply="5"]');
+      await playOn(page, 'maia', 'b');
+      await yours(page);
+      assert.ok(!again.some(u => /\.onnx|simd-threaded\.wasm/.test(u)), 'downloaded twice');
+    },
+    async 'a pawn can promote, and the game ends in mate'() {
+      const page = await open();
+      await page.check('[value=quick]', { force: true });
+      await review(page, '[White "A"]\n[Black "B"]\n[SetUp "1"]\n[FEN "7k/P7/6K1/8/8/8/7p/8 b - - 0 40"]\n\n40... Kg8 *');
+      await done(page);
+      await page.click('[data-ply="1"]');
+      await playOn(page, 'lite', 'w');
+      await yours(page);
+      await drag(page, 'a7', 'a8');
+      await shot(page, 'promotion');
+      assert.equal(await page.locator('#promotion button').count(), 4);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#score [data-ply]').count(), 1);
+      await drag(page, 'a7', 'a8');
+      await page.click('#promotion [data-piece=q]');
+      await page.waitForFunction(() => /won/.test(document.querySelector('#play-state').textContent));
+      assert.match(await page.textContent('#note'), /a8=Q#/);
+      await shot(page, 'mate');
+      assert.equal(await page.locator('[data-act=resign], #type').count(), 0);
+      await page.click('#take-back');
+      assert.match(await page.textContent('#play-state'), /Your move/);
+    },
+    async 'the bot opens when it has the move, and leaving puts the review back'() {
+      const page = await open();
+      await page.check('[value=quick]', { force: true });
+      await page.click('[data-sample=immortal]');
+      await page.waitForFunction(() => document.querySelectorAll('#score b').length > 2);
+      await page.click('#note [data-play]');
+      assert.match(await page.textContent('#play-from'), /From the start, White/);
+      await page.keyboard.press('Escape');
+      await playOn(page, 'lite', 'b', 3200);
+      await yours(page);
+      assert.match(await page.textContent('#player-top'), /full strength/);
+      assert.equal(await page.locator('#score [data-ply]').count(), 1);
+      await page.click('[data-act=leave]');
+      assert.match(await page.textContent('#review-title'), /Anderssen/);
+      assert.ok(await page.locator('#score [data-ply]').count() > 40);
+      assert.match(await page.textContent('#progress-text'), /Stopped after/);
+      await page.click('#stop');
+      await done(page);
+    },
+    async 'the full engine is downloaded on request, and reads a game'() {
+      const page = await open();
+      await page.click('#open-settings');
+      await page.check('[name=review-models-model][value=full]');
+      await page.keyboard.press('Escape');
+      await page.check('[value=quick]', { force: true });
+      const from = Date.now();
+      await review(page, GAME);
+      await page.waitForFunction(() => /Downloading Stockfish 19 full: \d+ of 99 MB/.test(document.querySelector('#progress-text').textContent));
+      await done(page);
+      const took = Date.now() - from;
+      assert.match(await page.textContent('#again, .again'), /Stockfish 19 full/);
+      assert.match(await page.textContent('[data-ply="6"]'), /Nf6\?\?/);
+      await page.click('#open-settings');
+      await page.waitForSelector('#review-models [data-forget=full]');
+      await page.check('[name=review-models-model][value=lite]');
+      await shot(page, 'settings-changed');
+      await page.click('#use-now');
+      await done(page);
+      assert.match(await page.textContent('.again'), /Stockfish 19 small/);
+      await page.click('#open-settings');
+      await page.click('#review-models [data-forget=full]');
+      await page.waitForFunction(() => !document.querySelector('[data-forget=full]'));
+      return `download and review ${(took / 1000).toFixed(1)} s`;
+    },
+    async 'a download that fails is explained, and can be tried again'() {
+      const page = await open();
+      let broken = true;
+      await page.route('**/maia2-rapid.onnx', r => (broken ? r.fulfill({ status: 503 }) : r.continue()));
+      await page.check('[value=quick]', { force: true });
+      await review(page, GAME);
+      await done(page);
+      await page.click('[data-ply="4"]');
+      await playOn(page, 'maia', 'w');
+      await page.waitForSelector('[data-act=retry]');
+      assert.match(await page.textContent('#play-state'), /could not start/);
+      await shot(page, 'failed');
+      broken = false;
+      errors.length = 0; // the 503 above is meant
+      await page.click('[data-act=retry]');
+      await yours(page);
     },
   };
   const only = process.env.ONLY;

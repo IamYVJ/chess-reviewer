@@ -2,17 +2,16 @@
 // GitHub Pages cannot switch on shared memory, so instead of one engine with
 // many threads this keeps several one-thread engines and gives each a
 // different position of the game.
-const SCRIPT = new URL('../engine/stockfish-19-lite-single.js', import.meta.url);
-
-export function engineCount() {
+export function engineCount(heavy) {
   const cores = navigator.hardwareConcurrency || 2;
   const small = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  if (heavy) return small || cores < 4 ? 1 : 2; // each copy takes a few hundred megabytes
   return Math.max(1, Math.min(cores - 1, small ? 2 : 6));
 }
 
-class Engine {
-  constructor() {
-    this.worker = new Worker(SCRIPT);
+export class Engine {
+  constructor(source) {
+    this.worker = new Worker(source.script);
     this.listen = null;
     this.failed = null;
     this.worker.onmessage = e => this.listen?.(String(e.data));
@@ -31,14 +30,15 @@ class Engine {
       for (const command of commands) this.worker.postMessage(command);
     });
   }
-  async start() {
+  async start(options = ['MultiPV value 2', 'Hash value 32']) {
     const slow = setTimeout(() => this.fail(new Error('The engine took too long to load.')), 60000);
     try {
       await this.ask(['uci'], /^uciok/);
-      await this.ask(['setoption name MultiPV value 2', 'setoption name Hash value 32', 'isready'], /^readyok/);
+      await this.set(options);
     } finally { clearTimeout(slow); }
     return this;
   }
+  set(options) { return this.ask([...options.map(o => `setoption name ${o}`), 'isready'], /^readyok/); }
   async look({ start, path, turn }, { depth, seconds }) {
     const lines = [];
     const position = `position fen ${start}` + (path.length ? ` moves ${path.join(' ')}` : '');
@@ -64,7 +64,7 @@ export function analyse(jobs, settings, onResult) {
       const job = jobs[next++];
       for (;;) {
         try {
-          if (!engine) { engine = new Engine(); engines[index] = engine; await engine.start(); }
+          if (!engine) { engine = new Engine(settings.source); engines[index] = engine; await engine.start(); }
           const result = await engine.look(job, settings);
           if (stopped) return;
           onResult(job, result);
@@ -79,7 +79,7 @@ export function analyse(jobs, settings, onResult) {
     }
     engine?.worker.terminate();
   };
-  const count = Math.min(settings.engines ?? engineCount(), jobs.length);
+  const count = Math.min(engineCount(settings.source.heavy), jobs.length);
   const done = Promise.all(Array.from({ length: count }, (_, i) => lane(i))).then(() => !stopped);
   done.catch(() => engines.forEach(e => e?.worker.terminate()));
   return { done, stop() { stopped = true; engines.forEach(e => e?.stop()); } };

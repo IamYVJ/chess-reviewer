@@ -55,6 +55,7 @@ export class Board {
     this.squares = el('g', {}, svg);
     this.tints = el('g', {}, svg);
     this.labels = el('g', { class: 'coordinates' }, svg);
+    this.hints = el('g', { class: 'hints' }, svg);
     this.pieceLayer = el('g', {}, svg);
     this.arrows = el('g', {}, svg);
     this.badge = el('g', { class: 'badge' }, svg);
@@ -86,6 +87,7 @@ export class Board {
     this.drawLabels();
     for (const [square, piece] of this.pieces) this.place(piece.node, square, false);
     this.mark(this.last);
+    if (this.picked) this.pick(this.picked);
   }
 
   place(node, square, glide) {
@@ -144,5 +146,80 @@ export class Board {
       el('circle', { cx, cy, r: 24, class: what.tone }, this.badge);
       el('text', { x: cx, y: cy + 11, 'text-anchor': 'middle' }, this.badge).textContent = what.mark;
     }
+  }
+
+  /* ---------- Moving pieces by hand ---------- */
+
+  // rules: { targets(square) -> [{ to, takes }], move(from, to) }, or null to
+  // make the board a picture again. Works by clicking twice or by dragging.
+  allow(rules) {
+    this.rules = rules;
+    this.pick(null);
+    this.svg.classList.toggle('playable', Boolean(rules));
+    if (this.listening) return;
+    this.listening = true;
+    this.svg.addEventListener('pointerdown', e => this.press(e));
+    this.svg.addEventListener('pointermove', e => this.drag(e));
+    this.svg.addEventListener('pointerup', e => this.release(e));
+    this.svg.addEventListener('pointercancel', () => this.drop());
+  }
+
+  where(event) {
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(this.svg.getScreenCTM().inverse());
+    const c = Math.floor(p.x / 100), r = Math.floor(p.y / 100);
+    const inside = c >= 0 && c < 8 && r >= 0 && r < 8;
+    return { x: p.x, y: p.y, square: inside ? (this.flipped ? FILES[7 - c] + (r + 1) : FILES[c] + (8 - r)) : null };
+  }
+
+  pick(square) {
+    this.picked = square;
+    this.options = square ? this.rules.targets(square) : [];
+    this.hints.replaceChildren();
+    if (!square) return;
+    const [x, y] = this.at(square);
+    el('rect', { x, y, width: 100, height: 100, class: 'picked' }, this.hints);
+    for (const { to, takes } of this.options) {
+      const [tx, ty] = this.at(to);
+      el('circle', { cx: tx + 50, cy: ty + 50, r: takes ? 43 : 14, class: takes ? 'takes' : 'goes' }, this.hints);
+    }
+  }
+
+  press(event) {
+    if (!this.rules || event.button) return;
+    const { square } = this.where(event);
+    if (this.picked && this.options.some(o => o.to === square)) return this.finish(square);
+    if (square && this.rules.targets(square).length) {
+      this.wasPicked = this.picked === square;
+      this.pick(square);
+      this.held = { square, node: this.pieces.get(square).node, moved: false };
+      this.svg.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    } else this.pick(null);
+  }
+  drag(event) {
+    if (!this.held) return;
+    const { x, y } = this.where(event), [hx, hy] = this.at(this.held.square);
+    if (!this.held.moved && Math.hypot(x - hx - 50, y - hy - 50) < 45) return;
+    this.held.moved = true;
+    this.pieceLayer.append(this.held.node);
+    this.held.node.classList.remove('glide');
+    this.held.node.style.transform = `translate(${x - 50}px, ${y - 50}px)`;
+  }
+  release(event) {
+    if (!this.held) return;
+    const { moved } = this.held, { square } = this.where(event);
+    if (moved && this.options.some(o => o.to === square)) { this.held = null; return this.finish(square); }
+    this.drop();
+    if (!moved && this.wasPicked) this.pick(null); // a second click lets go
+  }
+  drop() {
+    if (!this.held) return;
+    this.place(this.held.node, this.held.square, true);
+    this.held = null;
+  }
+  finish(to) {
+    const from = this.picked;
+    this.pick(null);
+    this.rules.move(from, to);
   }
 }

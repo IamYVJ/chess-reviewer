@@ -233,6 +233,36 @@ progress::-webkit-progress-bar { background: var(--hair); } progress::-webkit-pr
 .colophon { margin-top: clamp(44px, 6vw, 90px); border-top: 1px solid var(--rule); padding: 18px var(--gutter) 28px; font-size: 14px; color: var(--soft); }
 body.at-start .colophon { margin-top: 0; }
 
+/* ---------- Playing on ---------- */
+.playing :is(.story, .tally, .turns, .again, .progress) { display: none !important; }
+.playing .bar { visibility: hidden; }
+#board.playable { touch-action: none; }
+.playable use { cursor: grab; }
+.board-row { position: relative; }
+.hints .picked { fill: #2438d6; fill-opacity: .28; } .hints .goes { fill: #2438d6; fill-opacity: .55; } .hints .takes { fill: none; stroke: #2438d6; stroke-opacity: .6; stroke-width: 9; }
+.promotion { position: absolute; inset: 0; margin: auto; width: min(92%, 420px); height: max-content; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--square); border: 2px solid var(--rule); z-index: 2; }
+.promotion button { aspect-ratio: 1; } .promotion button:hover { background: var(--hatch-ground); } .promotion svg { width: 100%; display: block; }
+.play-on { margin-top: 22px; }
+.score button.before:not([aria-current]) { color: var(--soft); }
+.play-note .verdict { display: block; } .play-note form { margin-top: 14px; } .play-note label { font-size: 15px; font-weight: 600; }
+.play-note form div { display: flex; gap: 10px; margin-top: 6px; }
+input[type=text] { flex: 1 1 100px; min-height: 50px; border: 1px solid var(--rule); border-radius: 0; background: var(--field); padding: 0 14px; font: 400 20px var(--serif); }
+.problem-line { color: var(--red); font-size: 15px; margin-top: 6px; min-height: 1.5em; }
+.play-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; }
+
+/* ---------- Models ---------- */
+.models { border: 0; margin-bottom: 14px; } .models legend { font: 400 25px/1.2 var(--serif); letter-spacing: -.01em; margin-bottom: 8px; }
+.model { border-top: 1px solid var(--hair); position: relative; padding: 13px 0 12px 34px; } .model:last-child { border-bottom: 1px solid var(--hair); }
+.model label { display: grid; grid-template-columns: minmax(0, 1.2fr) 4.6em minmax(0, 1.5fr); gap: 2px 16px; align-items: baseline; cursor: pointer; }
+.model input { position: absolute; left: 2px; top: 17px; width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+.model b { font: 500 20px/1.25 var(--serif); } .model .size { font-variant-numeric: tabular-nums lining-nums; font-weight: 600; text-align: right; } .model .level { font-size: 15px; }
+.model .about { grid-column: 1 / -1; font-size: 15px; color: var(--soft); } .model small { font-size: 14px; color: var(--soft); } .model small .link { margin-left: 8px; color: var(--ink); }
+.strength { margin: 4px 0 22px; } .strength label { font-weight: 600; display: block; } .strength label .fine { font-weight: 400; margin-left: 4px; } output { font: 500 21px/1.2 var(--serif); margin-left: 4px; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--blue); }
+.sides { margin: 10px 0 6px; }
+#play-from { font: 400 20px/1.4 var(--serif); }
+#review-note { margin: -4px 0 14px; } #review-note .link { color: var(--ink); }
+
 /* ---------- Method ---------- */
 dialog { width: min(760px, calc(100vw - 24px)); max-height: min(88vh, 900px); border: 1px solid var(--rule); background: var(--paper); color: var(--ink); padding: clamp(20px, 4vw, 48px); overflow-y: auto; }
 dialog::backdrop { background: rgb(16 17 22 / .55); }
@@ -254,6 +284,8 @@ dialog tbody th { font: 500 19px/1.3 var(--serif); } dialog tbody td:first-child
 }
 @media (max-width: 760px) {
   body.at-review { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .model label { grid-template-columns: minmax(0, 1fr) auto; } .model .level { grid-column: 1 / -1; }
+  .promotion { width: 86%; }
   .masthead { padding-block: 12px 10px; } .wordmark { font-size: 20px; } .masthead nav { font-size: 14px; white-space: nowrap; }
   .start { display: flex; flex-direction: column; min-height: 0; }
   .specimen { border-right: 0; border-bottom: 1px solid var(--rule); padding: 14px 0 20px var(--gutter); display: block; }
@@ -279,5 +311,6 @@ dialog tbody th { font: 500 19px/1.3 var(--serif); } dialog tbody td:first-child
   .transport .wide { flex-basis: 84px; font-size: 14px; line-height: 1.15; }
   dialog tbody th { font-size: 17px; } dialog th, dialog td { padding-right: 8px; font-size: 15px; } dialog tbody td:first-child { width: 40px; font-size: 21px; }
 }
+@media (max-width: 520px) { #open-method { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .underline path, .stroked path { stroke-dasharray: none; } }
 @media (forced-colors: active) { .tick { background: CanvasText; forced-color-adjust: none; } .score button[aria-current] { outline: 2px solid Highlight; } }
