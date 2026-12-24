@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Chess Reviewer</title>
+<meta name="description" content="Paste a chess game from chess.com, Lichess or any PGN file and see every move marked, from brilliant to blunder. The analysis runs in your own browser.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101116" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cg fill='%2315161b'%3E%3Cpath d='M19.5 8h9l-3 25h-3zM35.5 8h9l-3 25h-3z'/%3E%3Ccircle cx='24' cy='41' r='4'/%3E%3Ccircle cx='40' cy='41' r='4'/%3E%3C/g%3E%3Cpath d='M12 54c12-3 28-3 41-1-11 0-22 1-29 4' fill='none' stroke='%232438d6' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="masthead">
+  <button type="button" class="wordmark" id="home" aria-label="Chess Reviewer, start page">Chess Reviewer</button>
+  <nav aria-label="Page">
+    <button type="button" class="link" id="new-game" hidden>New game</button>
+    <button type="button" class="link" id="open-method">Ratings guide</button>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <!-- Start: the opening spread and the form -->
+  <section id="start" class="start" aria-labelledby="start-title">
+    <div class="specimen" aria-hidden="true">
+      <p><span class="no">15.</span> Bxd7+<b class="good tick"></b></p>
+      <p><span class="no"></span> Nxd7</p>
+      <p><span class="no">16.</span> Qb8+<b class="good stroked">!!<svg viewBox="0 0 100 12" preserveAspectRatio="none"><path pathLength="1" d="M2 7C28 2 62 3 98 5C70 5 40 7 22 11"/></svg></b></p>
+      <p><span class="no"></span> Nxb8</p>
+      <p><span class="no">17.</span> Rd8#</p>
+    </div>
+
+    <form id="import" novalidate>
+      <h1 id="start-title">Paste a game. See every move marked.</h1>
+      <label for="pgn">Your game</label>
+      <textarea id="pgn" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" rows="7" aria-describedby="formats" placeholder="[White &quot;You&quot;]&#10;[Black &quot;Your opponent&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6 …"></textarea>
+      <div class="problem" id="problem" role="alert" hidden></div>
+      <fieldset class="depth">
+        <legend>How closely to look</legend>
+        <label><input type="radio" name="depth" value="quick"><span>Quick</span></label>
+        <label><input type="radio" name="depth" value="standard" checked><span>Standard</span></label>
+        <label><input type="radio" name="depth" value="deep"><span>Deep</span></label>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" class="primary" id="go">Review this game</button>
+        <label class="button" for="file" id="file-label">Choose a file</label>
+        <input type="file" id="file" class="visually-hidden" accept=".pgn,.txt,.json,.ndjson,application/x-chess-pgn,text/plain,application/json">
+      </div>
+      <p id="formats" class="fine">Takes PGN from chess.com, Lichess, ChessBase and others, the JSON from chess.com’s and Lichess’s public data, or just the moves. Files with many games are fine. Your game stays on this device.</p>
+      <p class="fine samples">No game at hand? Try <button type="button" class="link" data-sample="opera">Morphy at the opera, 1858</button> or <button type="button" class="link" data-sample="immortal">the Immortal Game, 1851</button>. <span id="resume-slot"></span></p>
+    </form>
+  </section>
+
+  <!-- Several games in one file -->
+  <section id="picker" class="picker" aria-labelledby="picker-title" hidden>
+    <h1 id="picker-title" tabindex="-1">Which game?</h1>
+    <label for="filter">Find by player, opening, result or date</label>
+    <input type="search" id="filter" autocomplete="off" spellcheck="false">
+    <p id="picker-count" class="fine" role="status"></p>
+    <ol id="games"></ol>
+    <button type="button" class="button" id="more-games" hidden>Show more</button>
+  </section>
+
+  <!-- The review -->
+  <section id="review" class="review" aria-labelledby="review-title" hidden>
+    <header class="billing">
+      <h1 id="review-title" tabindex="-1"></h1>
+      <p id="billing-line"></p>
+      <p id="billing-notes" class="fine" hidden></p>
+    </header>
+
+    <div class="spread">
+      <div class="table">
+        <p class="player" id="player-top"></p>
+        <div class="board-row">
+          <div class="bar" id="bar" aria-hidden="true"><i></i></div>
+          <svg id="board" role="img" aria-label="Chess board"></svg>
+        </div>
+        <p class="player" id="player-bottom"></p>
+        <div class="transport" role="group" aria-label="Move through the game">
+          <button type="button" id="first" aria-label="Start of the game"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7"/></svg></button>
+          <button type="button" id="back" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M16 5l-9 7 9 7"/></svg></button>
+          <button type="button" id="forward" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M8 5l9 7-9 7"/></svg></button>
+          <button type="button" id="last" aria-label="End of the game"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7"/></svg></button>
+          <button type="button" id="next-error" class="wide">Next mistake</button>
+          <button type="button" id="flip" aria-label="Turn the board"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div class="progress" id="progress" hidden>
+          <p><span id="progress-text" role="status"></span> <button type="button" class="link" id="stop">Stop</button></p>
+          <progress id="progress-bar" max="1" value="0" aria-label="Analysis"></progress>
+        </div>
+        <div id="note" class="note"></div>
+        <p class="visually-hidden" id="announcer" aria-live="polite"></p>
+      </div>
+
+      <nav class="score" aria-label="Moves"><ol id="score"></ol></nav>
+    </div>
+
+    <section class="story" aria-labelledby="story-title">
+      <h2 id="story-title">Who stood better</h2>
+      <div class="graph" id="graph">
+        <svg id="graph-svg" aria-hidden="true"></svg>
+        <input type="range" id="scrub" min="0" value="0" aria-label="Move in the game">
+      </div>
+    </section>
+
+    <section class="tally" aria-labelledby="tally-title">
+      <h2 id="tally-title">How each side played</h2>
+      <div id="tally"></div>
+    </section>
+
+    <section class="turns" aria-labelledby="turns-title" id="turns-section" hidden>
+      <h2 id="turns-title">Where the game turned</h2>
+      <ol id="turns"></ol>
+    </section>
+
+    <section class="again" aria-label="Analyse again">
+      <p>Looked at in <b id="depth-name"></b> mode. <span id="again-buttons"></span></p>
+    </section>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p>Analysis by <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a>, running in your browser. Set in Newsreader and Instrument Sans. Free software under the <a href="licenses/GPL-3.0.txt">GNU GPL 3</a>; <a href="licenses/credits.txt">credits and licences</a>.</p>
+</footer>
+
+<dialog id="method" aria-labelledby="method-title">
+  <form method="dialog"><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form>
+  <h2 id="method-title">How moves are rated</h2>
+  <p>A chess engine, Stockfish 19, looks at every position of your game and names its best move and a score. The score becomes a winning chance from 0 to 100%, using a curve that <a href="https://lichess.org/page/accuracy">Lichess fitted to real games</a>. A move is judged by how much of that chance it gives away. Moves that seem to give something away are read a second time, deeper, before the marks are final.</p>
+  <table>
+    <thead><tr><th scope="col">Mark</th><th scope="col">Rating</th><th scope="col">When it is given</th></tr></thead>
+    <tbody>
+      <tr><td class="good">!!</td><th scope="row">Brilliant</th><td>Gives up a piece or more, and is still the best move or within 2 points of it. Not given when the game was already won another way.</td></tr>
+      <tr><td class="good">!</td><th scope="row">Great</th><td>The best move, when every other move is at least 15 points worse. Not given for simply taking back or taking something free.</td></tr>
+      <tr><td class="good"><i class="tick"></i></td><th scope="row">Best</th><td>The engine’s first choice, or checkmate.</td></tr>
+      <tr><td></td><th scope="row">Good</th><td>Gives away less than 5 points.</td></tr>
+      <tr><td>§</td><th scope="row">Book</th><td>A known opening move that gives away less than 10 points.</td></tr>
+      <tr><td>□</td><th scope="row">Forced</th><td>The only legal move.</td></tr>
+      <tr><td class="bad">?!</td><th scope="row">Inaccuracy</th><td>Gives away 5 to 10 points, or misses mate in three or less while still winning.</td></tr>
+      <tr><td class="bad">?</td><th scope="row">Mistake</th><td>Gives away 10 to 20 points.</td></tr>
+      <tr><td class="bad">??</td><th scope="row">Blunder</th><td>Gives away 20 points or more.</td></tr>
+    </tbody>
+  </table>
+  <h3>Won and lost positions</h3>
+  <p>Losing a pawn in an even game costs far more winning chances than losing one when you are a queen ahead. So slips in a game that is already decided count for less. A forced mate counts as 100%.</p>
+  <h3>Accuracy</h3>
+  <p>Each move gets a figure from 0 to 100 by how little it gave away. The figure for the game is Lichess’s published mix of two averages: one that gives sharp moments more weight, and one that lets a single bad move pull the result down.</p>
+  <h3>What to keep in mind</h3>
+  <p>The numbers will not match chess.com’s exactly, because its engine settings and formulas are different. The reasons under each move come from the engine’s own line and a count of the pieces. When neither shows a clear reason, the page only names the better move. “Deep” looks further and takes longer.</p>
+  <h3>Your game stays here</h3>
+  <p>The engine is part of this page and runs on your device. The page may not send data to any other site. Your last review is kept in this browser so that you can come back to it; <button type="button" class="link" id="forget">delete it now</button>.</p>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
