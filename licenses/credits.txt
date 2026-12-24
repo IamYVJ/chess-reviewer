@@ -1,0 +1,42 @@
+CREDITS AND LICENCES
+
+Chess Reviewer is free software under the GNU General Public License, version 3
+(GPL-3.0.txt), because it is distributed together with Stockfish. The files the
+site serves are its source code: nothing is compiled or minified except the
+engine described below.
+
+Stockfish.js 19 (npm package "stockfish", version 19.0.2, unmodified)
+  engine/stockfish-19-lite-single.js and .wasm
+  Copyright 2026 Chess.com, LLC. Based on Stockfish, copyright T. Romstad,
+  M. Costalba, J. Kiiski, G. Linscott and other contributors.
+  Neural network nn-61e7af4bb97d by Chris Bao (sscg13).
+  Licence: GNU GPL 3, in GPL-3.0.txt.
+  Source code: https://github.com/nmrugg/stockfish.js (release v19.0.2)
+  Stockfish itself: https://github.com/official-stockfish/Stockfish
+
+chess.js 1.4.0
+  js/chess.js (the source map comment was removed)
+  Copyright Jeff Hlywa. Licence: BSD 2-Clause, in chess.js-BSD-2-Clause.txt.
+  https://github.com/jhlywa/chess.js
+
+Chess openings
+  data/openings.json, built from https://github.com/lichess-org/chess-openings
+  Dedicated to the public domain (CC0 1.0).
+
+Chess pieces
+  js/pieces.js, outlines taken from the typeface Noto Sans Symbols 2.
+  Copyright 2022 The Noto Project Authors.
+  Licence: SIL Open Font License 1.1, in noto-sans-symbols-2-OFL.txt.
+
+Newsreader
+  fonts/newsreader*.woff2. Copyright 2020 The Newsreader Project Authors.
+  Licence: SIL Open Font License 1.1, in newsreader-OFL.txt.
+
+Instrument Sans
+  fonts/instrument-sans*.woff2. Copyright 2022 The Instrument Sans Project
+  Authors. Licence: SIL Open Font License 1.1, in instrument-sans-OFL.txt.
+
+Winning chances and accuracy follow the formulas Lichess publishes at
+https://lichess.org/page/accuracy
+
+This site is not connected with chess.com, Lichess or the Stockfish project.
