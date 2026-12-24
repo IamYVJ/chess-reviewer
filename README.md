@@ -17,7 +17,7 @@ Stockfish scores each position. The score is turned into a winning chance with [
 | Mode | First look | Second look at doubtful moves |
 |---|---|---|
 | Quick | depth 12 | depth 16 |
-| Standard | depth 16 | depth 19 |
+| Standard | depth 16 | depth 18 |
 | Deep | depth 20 | depth 22 |
 
 ## Keys

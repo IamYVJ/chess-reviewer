@@ -10,7 +10,7 @@ import { SAMPLES } from './samples.js';
 const $ = id => document.getElementById(id);
 const DEPTHS = {
   quick: { name: 'Quick', depth: 12, twice: 16, seconds: 5 },
-  standard: { name: 'Standard', depth: 16, twice: 19, seconds: 12 },
+  standard: { name: 'Standard', depth: 16, twice: 18, seconds: 10 },
   deep: { name: 'Deep', depth: 20, twice: 22, seconds: 45 },
 };
 // Other sites can share this address (every project page of one GitHub account
