@@ -68,4 +68,4 @@ Push the folder to a repository, then choose **Settings > Pages > Deploy from a 
 
 ## Licence
 
-GNU GPL 3, because the site is distributed with Stockfish. See `LICENSE` and `licenses/credits.txt`.
+The site's own code is under the MIT licence, in `LICENSE`. The Stockfish engine in `engine/` is a separate program under the GNU GPL 3, which the page talks to only by passing it text commands. If you pass the site on, keep the engine's licence and the link to its source with it. Fonts, pieces and openings have licences of their own: see `licenses/credits.txt`.

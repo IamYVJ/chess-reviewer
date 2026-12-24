@@ -1,9 +1,9 @@
 CREDITS AND LICENCES
 
-Chess Reviewer is free software under the GNU General Public License, version 3
-(GPL-3.0.txt), because it is distributed together with Stockfish. The files the
-site serves are its source code: nothing is compiled or minified except the
-engine described below.
+The site's own code is copyright 2026 Yashvardhan Jain, under the MIT licence
+(the file LICENSE in the repository). It includes the works below, each under
+its own licence. The Stockfish engine is a separate program: the page starts it
+in the background and exchanges plain text commands with it.
 
 Stockfish.js 19 (npm package "stockfish", version 19.0.2, unmodified)
   engine/stockfish-19-lite-single.js and .wasm
